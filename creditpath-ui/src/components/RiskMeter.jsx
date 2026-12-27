@@ -10,7 +10,7 @@ function RiskMeter({ result }) {
 
       <h2>Default Risk Probability</h2>
 
-      <div style={{width: "450px", margin: "auto"}}>
+      <div style={{maxWidth: "450px", margin: "auto"}}>
 
         <GaugeComponent
           type="semicircle"

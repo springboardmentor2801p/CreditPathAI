@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { getRiskScore } from "../services/api";
 
+const GRADES = ["A", "B", "C", "D", "E"].flatMap((letter) =>
+  [1, 2, 3].map((n) => `${letter}${n}`)
+);
+
 function BorrowerForm({ setResult }) {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     purpose: "debtconsolidation",
@@ -38,8 +44,22 @@ function BorrowerForm({ setResult }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const response = await getRiskScore(formData);
-    setResult(response.data);
+    setError("");
+    setLoading(true);
+    try {
+      const response = await getRiskScore(formData);
+      setResult(response.data);
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setResult(null);
+      setError(
+        Array.isArray(detail)
+          ? detail.map((d) => `${d.loc.at(-1)}: ${d.msg}`).join("; ")
+          : "Could not reach the scoring service. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -55,8 +75,12 @@ function BorrowerForm({ setResult }) {
             <label>Purpose</label>
             <select name="purpose" onChange={handleChange}>
               <option value="debtconsolidation">Debt Consolidation</option>
-              <option value="creditcard">Credit Card</option>
               <option value="homeimprovement">Home Improvement</option>
+              <option value="business">Business</option>
+              <option value="auto">Auto</option>
+              <option value="healthcare">Healthcare</option>
+              <option value="education">Education</option>
+              <option value="other">Other</option>
             </select>
           </div>
 
@@ -70,14 +94,16 @@ function BorrowerForm({ setResult }) {
 
           <div className="field">
             <label>State</label>
-            <input name="residentialState" onChange={handleChange}/>
+            <input name="residentialState" value={formData.residentialState} onChange={handleChange} maxLength={2} pattern="[A-Za-z]{2}" required/>
           </div>
 
           <div className="field">
             <label>Years Employment</label>
-            <select name="yearsEmployment" onChange={handleChange}>
+            <select name="yearsEmployment" value={formData.yearsEmployment} onChange={handleChange}>
+              <option value="< 1 year">&lt; 1 year</option>
               <option value="1 year">1 year</option>
-              <option value="5 years">5 years</option>
+              <option value="2-5 years">2-5 years</option>
+              <option value="6-9 years">6-9 years</option>
               <option value="10+ years">10+ years</option>
             </select>
           </div>
@@ -93,7 +119,7 @@ function BorrowerForm({ setResult }) {
 
           <div className="field">
             <label>Annual Income</label>
-            <input type="number" name="annualIncome" onChange={handleChange}/>
+            <input type="number" name="annualIncome" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
@@ -115,34 +141,34 @@ function BorrowerForm({ setResult }) {
 
           <div className="field">
             <label>Loan Amount</label>
-            <input type="number" name="loanAmount" onChange={handleChange}/>
+            <input type="number" name="loanAmount" min="1" step="any" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Term</label>
             <select name="term" onChange={handleChange}>
               <option value="36 months">36 months</option>
+              <option value="48 months">48 months</option>
               <option value="60 months">60 months</option>
             </select>
           </div>
 
           <div className="field">
             <label>Interest Rate</label>
-            <input type="number" name="interestRate" onChange={handleChange}/>
+            <input type="number" name="interestRate" min="0" step="any" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Monthly Payment</label>
-            <input type="number" name="monthlyPayment" onChange={handleChange}/>
+            <input type="number" name="monthlyPayment" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Grade</label>
             <select name="grade" onChange={handleChange}>
-              <option value="A1">A1</option>
-              <option value="B2">B2</option>
-              <option value="C3">C3</option>
-              <option value="E3">E3</option>
+              {GRADES.map((grade) => (
+                <option key={grade} value={grade}>{grade}</option>
+              ))}
             </select>
           </div>
 
@@ -157,63 +183,67 @@ function BorrowerForm({ setResult }) {
 
           <div className="field">
             <label>DTI Ratio</label>
-            <input type="number" name="dtiRatio" onChange={handleChange}/>
+            <input type="number" name="dtiRatio" min="0" step="any" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Credit History Length</label>
-            <input type="number" name="lengthCreditHistory" onChange={handleChange}/>
+            <input type="number" name="lengthCreditHistory" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Total Credit Lines</label>
-            <input type="number" name="numTotalCreditLines" onChange={handleChange}/>
+            <input type="number" name="numTotalCreditLines" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Open Credit Lines</label>
-            <input type="number" name="numOpenCreditLines" onChange={handleChange}/>
+            <input type="number" name="numOpenCreditLines" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Open Credit Lines (1yr)</label>
-            <input type="number" name="numOpenCreditLines1Year" onChange={handleChange}/>
+            <input type="number" name="numOpenCreditLines1Year" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Revolving Balance</label>
-            <input type="number" name="revolvingBalance" onChange={handleChange}/>
+            <input type="number" name="revolvingBalance" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Revolving Utilization</label>
-            <input type="number" name="revolvingUtilizationRate" onChange={handleChange}/>
+            <input type="number" name="revolvingUtilizationRate" min="0" step="any" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Derogatory Records</label>
-            <input type="number" name="numDerogatoryRec" onChange={handleChange}/>
+            <input type="number" name="numDerogatoryRec" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Delinquencies (2yr)</label>
-            <input type="number" name="numDelinquency2Years" onChange={handleChange}/>
+            <input type="number" name="numDelinquency2Years" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Chargeoffs (1yr)</label>
-            <input type="number" name="numChargeoff1year" onChange={handleChange}/>
+            <input type="number" name="numChargeoff1year" min="0" step="1" onChange={handleChange} required/>
           </div>
 
           <div className="field">
             <label>Inquiries (6 months)</label>
-            <input type="number" name="numInquiries6Mon" onChange={handleChange}/>
+            <input type="number" name="numInquiries6Mon" min="0" step="1" onChange={handleChange} required/>
           </div>
 
         </div>
       </div>
 
-      <button type="submit">Calculate Risk</button>
+      {error && <p role="alert" className="error">{error}</p>}
+
+      <button type="submit" disabled={loading}>
+        {loading ? "Calculating..." : "Calculate Risk"}
+      </button>
 
     </form>
   );

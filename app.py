@@ -1,80 +1,82 @@
+import os
+from pathlib import Path
+from typing import Literal
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from recommendation_engine import risk_scoring_engine, prepare_input, model
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+
+from recommendation_engine import model, prepare_input, risk_scoring_engine
 
 app = FastAPI(title="CreditPath AI Risk Scoring API")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# The production UI is served from this app (same origin), so CORS is off unless
+# another origin is listed, e.g. CORS_ORIGINS=https://a.example,https://b.example
+cors_origins = [o for o in os.getenv("CORS_ORIGINS", "").split(",") if o]
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 
-# input structure
+Grade = Literal[
+    "A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3",
+    "D1", "D2", "D3", "E1", "E2", "E3",
+]
+
+
+# Input structure. The Literal values are the categories the model was trained on;
+# anything else would make the encoders raise.
 class BorrowerInput(BaseModel):
-    purpose: str
-    isJointApplication: float
-    loanAmount: float
-    term: str
-    interestRate: float
-    monthlyPayment: int
-    grade: str
-    residentialState: str
-    yearsEmployment: str
-    homeOwnership: str
-    annualIncome: int
-    incomeVerified: int
-    dtiRatio: float
-    lengthCreditHistory: int
-    numTotalCreditLines: int
-    numOpenCreditLines: float
-    numOpenCreditLines1Year: int
-    revolvingBalance: int
-    revolvingUtilizationRate: float
-    numDerogatoryRec: int
-    numDelinquency2Years: int
-    numChargeoff1year: int
-    numInquiries6Mon: int
-   
+    purpose: Literal[
+        "auto", "business", "debtconsolidation", "education",
+        "healthcare", "homeimprovement", "other",
+    ]
+    isJointApplication: float = Field(ge=0, le=1)
+    loanAmount: float = Field(gt=0, allow_inf_nan=False)
+    term: Literal["36 months", "48 months", "60 months"]
+    interestRate: float = Field(ge=0, le=100)
+    monthlyPayment: int = Field(ge=0)
+    grade: Grade
+    residentialState: str = Field(pattern=r"^[A-Za-z]{2}$")
+    yearsEmployment: Literal["< 1 year", "1 year", "2-5 years", "6-9 years", "10+ years"]
+    homeOwnership: Literal["mortgage", "own", "rent"]
+    annualIncome: int = Field(ge=0)
+    incomeVerified: int = Field(ge=0, le=1)
+    dtiRatio: float = Field(ge=0, allow_inf_nan=False)
+    lengthCreditHistory: int = Field(ge=0)
+    numTotalCreditLines: int = Field(ge=0)
+    numOpenCreditLines: float = Field(ge=0, allow_inf_nan=False)
+    numOpenCreditLines1Year: int = Field(ge=0)
+    revolvingBalance: int = Field(ge=0)
+    revolvingUtilizationRate: float = Field(ge=0, allow_inf_nan=False)
+    numDerogatoryRec: int = Field(ge=0)
+    numDelinquency2Years: int = Field(ge=0)
+    numChargeoff1year: int = Field(ge=0)
+    numInquiries6Mon: int = Field(ge=0)
+
+    @field_validator("residentialState")
+    @classmethod
+    def uppercase_state(cls, value: str) -> str:
+        return value.upper()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 
 # API endpoint
 @app.post("/risk-score")
 def get_risk_score(data: BorrowerInput):
-    input_data = data.dict()
-    input_df = prepare_input(input_data)
-    result = risk_scoring_engine(input_df, model)
-    return result
+    input_df = prepare_input(data.model_dump())
+    return risk_scoring_engine(input_df, model)
 
-inp = BorrowerInput(
-    purpose="debtconsolidation",
-    isJointApplication=0,
-    loanAmount=40000000,
-    term="36 months",
-    interestRate=15,
-    monthlyPayment=13500,
-    grade="E3",
-    residentialState="CA",
-    yearsEmployment="10+ years",
-    homeOwnership="mortgage",
-    annualIncome=20000,
-    incomeVerified=0,
-    dtiRatio=18.4,
-    lengthCreditHistory=12,
-    numTotalCreditLines=2,
-    numOpenCreditLines=1,
-    numOpenCreditLines1Year=1,
-    revolvingBalance=7500,
-    revolvingUtilizationRate=4.25,
-    numDerogatoryRec=0,
-    numDelinquency2Years=0,
-    numChargeoff1year=0,
-    numInquiries6Mon=0
-)
 
-# Run FastAPI Server:
-# uvicorn app:app –reload
-# You will see:
-# Uvicorn running on http://127.0.0.1:8000
+# Built React UI (present in the Docker image). Mounted last so API routes win.
+static_dir = Path(os.getenv("STATIC_DIR", Path(__file__).parent / "static"))
+if static_dir.is_dir():
+    app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")

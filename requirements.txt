@@ -17,9 +17,13 @@ psycopg2-binary
 # -----------------------------
 # Machine Learning
 # -----------------------------
-scikit-learn
+scikit-learn==1.7.1
+category_encoders==2.8.1
+imbalanced-learn
 xgboost
 lightgbm
+matplotlib
+seaborn
 
 # -----------------------------
 # ML Experiment Tracking

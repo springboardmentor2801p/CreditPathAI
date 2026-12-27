@@ -1,0 +1,6 @@
+# ":80" serves plain HTTP. Set SITE_ADDRESS to a domain that points at the
+# instance and Caddy obtains and renews a TLS certificate by itself.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy app:8000
+}

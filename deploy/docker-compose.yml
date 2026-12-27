@@ -1,0 +1,29 @@
+# Runs on the EC2 instance. IMAGE and SITE_ADDRESS come from the .env beside this file.
+services:
+  app:
+    image: ${IMAGE:?set IMAGE}
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    logging: *logging
+
+volumes:
+  caddy_data:

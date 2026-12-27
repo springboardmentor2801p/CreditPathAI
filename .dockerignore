@@ -1,0 +1,10 @@
+# Allow-list: only what the Dockerfile copies reaches the build context.
+*
+!app.py
+!recommendation_engine.py
+!requirements-api.txt
+!models/model_pipeline.pkl
+!creditpath-ui/
+creditpath-ui/node_modules
+creditpath-ui/dist
+creditpath-ui/.env*

@@ -1,0 +1,12 @@
+# Runtime dependencies of the API. The model libraries are pinned to what
+# models/model_pipeline.pkl loads with; change them only together with a retrain.
+scikit-learn==1.7.1
+category_encoders==2.8.1
+lightgbm==4.7.0
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.17.1
+joblib==1.6.0
+fastapi==0.168.5
+pydantic==2.14.4
+uvicorn==0.58.0

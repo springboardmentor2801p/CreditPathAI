@@ -1,6 +1,11 @@
 # expected_loss_engine.py
+import os
+from pathlib import Path
+
 import joblib
 import pandas as pd
+
+MODEL_PATH = Path(os.getenv("MODEL_PATH", Path(__file__).parent / "models" / "model_pipeline.pkl"))
 def risk_scoring_engine(input_data, model):
     """
     Calculate expected loss for a loan and determine recovery strategy.
@@ -75,44 +80,5 @@ def prepare_input(input_dict):
     df = pd.DataFrame([input_dict])
     return df
 
-input_schema = ['purpose', 'isJointApplication', 'loanAmount', 'term', 'interestRate',
-       'monthlyPayment', 'grade', 'loanStatus', 'residentialState',
-       'yearsEmployment', 'homeOwnership', 'annualIncome', 'incomeVerified',
-       'dtiRatio', 'lengthCreditHistory', 'numTotalCreditLines',
-       'numOpenCreditLines', 'numOpenCreditLines1Year', 'revolvingBalance',
-       'revolvingUtilizationRate', 'numDerogatoryRec', 'numDelinquency2Years',
-       'numChargeoff1year', 'numInquiries6Mon']
 
-# input_data = {}
-# for col in input_schema:
-#     input_data[col] = input(f"Enter {col}: ")
-input_data = {
-    "purpose": "debtconsolidation",
-    "isJointApplication": 0,
-    "loanAmount": 40000000,
-    "term": "36 months",
-    "interestRate": 15,
-    "monthlyPayment": 13500,
-    "grade": "E3",
-    "residentialState": "CA",
-    "yearsEmployment": "10+ years",
-    "homeOwnership": "mortgage",
-    "annualIncome": 20000,
-    "incomeVerified": 0,
-    "dtiRatio": 18.4,
-    "lengthCreditHistory": 12,
-    "numTotalCreditLines": 2,
-    "numOpenCreditLines": 1,
-    "numOpenCreditLines1Year": 1,
-    "revolvingBalance": 7500,
-    "revolvingUtilizationRate": 4.25,
-    "numDerogatoryRec": 0,
-    "numDelinquency2Years": 0,
-    "numChargeoff1year": 0,
-    "numInquiries6Mon": 0
-}
-
-model = joblib.load(r"D:\jai\Python-Workspace\Credit-Path-AI\models\model_pipeline.pkl")
-input_df = prepare_input(input_data)
-result = risk_scoring_engine(input_df, model)
-print(result)
+model = joblib.load(MODEL_PATH)
